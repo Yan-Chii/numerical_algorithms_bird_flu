@@ -1,5 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.integrate import solve_ivp
+from scipy.optimize import brentq
 
 def initial(N = 1500):
     y = np.zeros(11)
@@ -19,6 +21,22 @@ def system_derivatives(t, y, beta, gamma=1.0):
 
     return dydt
 
-#y0 = initial()
-#print(np.sum(system_derivatives(0, y0, beta=0.0003)))
+def simulate_outbreak(beta, t_end, dt=0.05):
+    t_eval = np.arange(0, t_end + dt, dt)
+    sol = solve_ivp(system_derivatives, t_span=(0, t_end), y0=initial(), t_eval=t_eval, args=(beta,)) #sol is a two dimensional array where the rows are compartmens and the columns days
+    return sol.t, sol.y
 
+def residual(beta_guess):
+    t, y_hist = simulate_outbreak(beta_guess, t_end=7.0) #we run the first 7 days of the function
+    total_infected=np.sum(y_hist[1:10, -1]) #adds up the newly infected
+    return total_infected - 10.0
+
+def estimate_beta():
+    beta_opt = brentq(residual, 1e-6, 1e-2) #estimates the value of beta as it is unknown
+    return beta_opt
+
+beta=estimate_beta() #test run
+print(f"Estimated beta: {beta:.6e}")
+
+t_check, y_check = simulate_outbreak(beta, t_end=7.0) #test run
+print(f"{np.sum(y_check[1:10, -1]):.4f}")
