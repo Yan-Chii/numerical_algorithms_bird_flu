@@ -26,6 +26,7 @@ def simulate_outbreak(beta, t_end, dt=0.05):
     sol = solve_ivp(system_derivatives, t_span=(0, t_end), y0=initial(), t_eval=t_eval, args=(beta,)) #sol is a two dimensional array where the rows are compartmens and the columns days
     return sol.t, sol.y
 
+
 def residual(beta_guess):
     t, y_hist = simulate_outbreak(beta_guess, t_end=7.0) #we run the first 7 days of the function
     total_infected=np.sum(y_hist[1:10, -1]) #adds up the newly infected
@@ -36,7 +37,30 @@ def estimate_beta():
     return beta_opt
 
 beta=estimate_beta() #test run
-print(f"Estimated beta: {beta:.6e}")
+#print(f"Estimated beta: {beta:.6e}")
 
-t_check, y_check = simulate_outbreak(beta, t_end=7.0) #test run
-print(f"{np.sum(y_check[1:10, -1]):.4f}")
+#t_check, y_check = simulate_outbreak(beta, t_end=7.0) #test run
+#print(f"{np.sum(y_check[1:10, -1]):.4f}")
+
+t, y_hist = simulate_outbreak(beta, t_end=80.0) #CHANGE TO 7
+
+def plot_result(t, y_hist, beta):
+    I_total = np.sum(y_hist[1:10, :], axis=0)
+    plt.plot(t, y_hist[0, :], label='Susceptible', color='red')
+    plt.plot(t, I_total, label='Infected', color='green')
+    plt.plot(t, y_hist[10, :], label='recovered', color='blue')
+    plt.ylabel("Number of people")
+    plt.xlabel("Time (days)")
+    plt.legend()
+
+    plt.scatter([7.0], [10.0], color='black', zorder=5, label='Day 7 calibration (10 infected)')
+    plt.figure()
+    for i in range(1, 10):
+        plt.plot(t, y_hist[i, :], label=f"Day {i}", color='darkgreen')
+        plt.xlabel("Time (days)")
+        plt.ylabel("Number of infected people")
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+    plt.show()
+
+plot_result(t, y_hist, beta)
